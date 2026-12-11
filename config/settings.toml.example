@@ -101,12 +101,16 @@ num_max_findings = 10
 # require_ticket_analysis_review = true
 # require_risk_assessment = false  # the gate only prints risk_level, and it measured unstable
 # require_merge_recommendation = false  # the bundle does not ask for it, so the gate reports merge=n/a
+# max_changed_lines = 100  # host-only: a larger diff vetoes a no-concerns verdict
+# publish_merge_recommendation_status = false
 # require_priority_files = false
 # publish_output_no_suggestions = true
 # publish_error_details = false
 # persistent_comment = true
 # persistent_finding_state = true
-# inline_key_issues = false
+# show_previous_findings_summary = true  # needs persistent_finding_state, so a hosted PR only
+# inline_key_issues = true
+# min_finding_confidence = 0  # 0 keeps every finding and does not ask the model for one
 # extra_instructions = ""  # left empty deliberately: text here overrides pr-agent's own severity guidance
 # final_update_message = true
 # enable_review_labels_security = true
@@ -118,11 +122,17 @@ num_max_findings = 10
 # enable_help_text = false
 # enable_review_coverage_footer = true
 # require_failure_modes = false
+# require_artifact_findings = false
 # publish_review_failure_comment = true
 # max_previous_findings_chars = 8000
+# per_commit_review = false
+# max_commits_per_review = 0  # 0 means no cap
 # enable_large_pr_chunking = false  # the bundle reports partial coverage instead of chunking
 # max_number_of_calls = 3  # does nothing unless chunking is on
 # structural_reach_input_file = ""  # JSON reach facts from a build-graph tool; adds a deterministic change-risk row
+# enable_risk_checks = true
+# sensitive_paths = [".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", "Jenkinsfile*", ".circleci/**", "azure-pipelines*.yml", ".travis.yml", "bitbucket-pipelines.yml", "*CODEOWNERS", ".pr_agent.toml", "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "requirements*.txt", "Pipfile", "Pipfile.lock", "pyproject.toml", "poetry.lock", "uv.lock", "Cargo.toml", "Cargo.lock", "go.mod", "go.sum", "pom.xml", "build.gradle*", "Gemfile", "Gemfile.lock", "composer.json", "composer.lock", "*Dockerfile*", "docker-compose*.yml", "docker-compose*.yaml", "*.dockerfile", "*.tf", "*.tfvars", "*.hcl", "*migrations*/**", "*migration*", "db/migrate/**", "alembic/**"]
+# extra_risky_shapes = []
 
 # ---------------------------------------------------------------------------- [gate]
 # The policy `preflight-gate` applies to the review. It is NOT a pr-agent section: the renderer strips it,

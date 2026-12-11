@@ -376,6 +376,7 @@ TRANSPORTS = {
     "gemini": ("google_ai_studio", "gemini_api_key", False),
     "groq": ("groq", "key", False),
     "mistral": ("mistral", "key", False),
+    "opencode_go": ("opencode_go", "key", False),
     "replicate": ("replicate", "key", False),
     "sambanova": ("sambanova", "key", False),
     "text-completion-codestral": ("codestral", "key", False),

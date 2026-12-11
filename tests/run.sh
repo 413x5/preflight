@@ -59,6 +59,23 @@ installed_tool_dir() {
   printf '%s\n' "$d"
 }
 
+# The installed pr-agent package directory, or nothing when pr-agent is not installed.
+pr_agent_package() {
+  ls -d "$(installed_tool_dir)"/pr-agent/lib/*/site-packages/pr_agent 2>/dev/null | head -n1
+}
+
+# The reviewer's source file, wherever upstream keeps it: it moved from pr_agent/tools/ to
+# pr_agent/commands/ in 0.51. A case that names one directory SKIPS - reporting pr-agent as not
+# installed - once an upgrade moves it, so the guard retires silently instead of failing.
+reviewer_source() {
+  local sp cand
+  sp="$(pr_agent_package)"
+  [ -n "$sp" ] || return 0
+  for cand in "$sp/commands/pr_reviewer.py" "$sp/tools/pr_reviewer.py"; do
+    if [ -f "$cand" ]; then printf '%s\n' "$cand"; return 0; fi
+  done
+}
+
 # settings.toml is the ONLY config source now (there is no preflight.toml to fall back to), so a case that
 # points PREFLIGHT_HOME at a bare directory would stop at "settings.toml was not found" rather than
 # exercising what it means to. Seed every config dir the suite uses with a working pair, once, here - a
@@ -745,17 +762,18 @@ case_coverage_marker_matches_real_footer() {
   # CI deliberately never installs pr-agent (no network, no paid key), so both guards SKIP here rather
   # than pretending to have verified anything - and BOTH ids must still report, because a classified id
   # that never reports would let the selfcheck's "every case must be classified" rule go vacuous for it.
-  local sp
-  sp="$(ls -d "$(installed_tool_dir)"/pr-agent/lib/*/site-packages/pr_agent 2>/dev/null | head -n1)"
-  if [ -z "$sp" ] || [ ! -f "$sp/tools/pr_reviewer.py" ]; then
+  local reviewer_py sp
+  reviewer_py="$(reviewer_source)"
+  if [ -z "$reviewer_py" ]; then
     skip "the coverage marker ignores prose and matches the real footer" "REQ-HOOK-28" "pr-agent not installed"
     skip "the config keys sit where pr-agent reads them, and the knob list matches upstream" "REQ-HOOK-29" "pr-agent not installed"
     return
   fi
+  sp="$(pr_agent_package)"
 
   # Drive the SHIPPED summary-line block over fixtures, so this tests behaviour rather than restating
   # the logic: extract the heredoc body from src/preflight-code and run it.
-  if python3 - "$repo_root/src/preflight-code" "$sp/tools/pr_reviewer.py" <<'PY'
+  if python3 - "$repo_root/src/preflight-code" "$reviewer_py" <<'PY'
 import re, subprocess, sys, tempfile, os
 
 helper, reviewer = sys.argv[1:3]
@@ -3891,13 +3909,13 @@ case_structured_coverage_agrees() {
   # SKIPS rather than fails on a package that does not write the object at all (0.48 and earlier), for the
   # same reason the other pr-agent-dependent cases skip: the shape being checked does not exist there, and
   # CI never installs pr-agent.
-  local sp
-  sp="$(ls -d "$(installed_tool_dir)"/pr-agent/lib/*/site-packages/pr_agent 2>/dev/null | head -n1)"
-  if [ -z "$sp" ] || [ ! -f "$sp/tools/pr_reviewer.py" ]; then
+  local reviewer_py
+  reviewer_py="$(reviewer_source)"
+  if [ -z "$reviewer_py" ]; then
     skip "the structured coverage object matches the keys the helper reads" "REQ-HOOK-52" "pr-agent not installed"
     return
   fi
-  python3 - "$sp/tools/pr_reviewer.py" "$repo_root/src/preflight-code" <<'PY'
+  python3 - "$reviewer_py" "$repo_root/src/preflight-code" <<'PY'
 import re, sys
 
 reviewer, helper = sys.argv[1:3]
@@ -3909,8 +3927,10 @@ if anchor < 0:
 block = psrc[anchor:anchor + 400]
 emitted = set(re.findall(r'"([a-z_]+)":', block))
 wanted = {"files_not_reviewed", "files_partially_reviewed"}
-if emitted != wanted:
-    sys.exit(f"pr-agent's coverage object carries {sorted(emitted)}, not {sorted(wanted)}; "
+# A SUBSET check: the object may grow (0.51 added chunk counters beside these), but the two keys the
+# helper reads must stay emitted - a rename or removal is the drift this case exists to catch.
+if not wanted <= emitted:
+    sys.exit(f"pr-agent's coverage object carries {sorted(emitted)}, missing {sorted(wanted - emitted)}; "
              "the summary-line reader must be re-derived from the new names")
 
 hsrc = open(helper, encoding="utf-8").read()

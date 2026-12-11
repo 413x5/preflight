@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **pr-agent is pinned to 0.51.0.** Upstream renamed `pr_agent.tools` to `pr_agent.commands` and the
+  `*_tools` settings to their `*_command` forms, made `/improve` run `/review`, and removed `/answer` and
+  `/auto_review`. The bundle imports none of it and sets none of the renamed keys, but three coupled
+  checks had to move with the pin: the `[pr_reviewer]` reference in `config/settings.toml.example` now
+  lists upstream's new keys and defaults (`inline_key_issues` defaults to true now, and the new
+  risk-check, per-commit and finding-state knobs are listed at upstream's values), the renderer's
+  `TRANSPORTS` table gains the `opencode_go` provider the `models` stage asserts against, and the hook
+  suite finds `pr_reviewer.py` under either `commands/` or `tools/` so an upgrade cannot silently skip
+  it, and accepts extra keys in the structured coverage object while still requiring the two the helper
+  reads. The coverage footer and the review JSON fields `preflight-code` and `preflight-gate` read are
+  unchanged in 0.51.
+
 ### Removed
 
 - **`docs/roadmap.md` is retired.** It held a list of intentions - experiments, open questions, deferred

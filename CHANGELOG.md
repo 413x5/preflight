@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_(nothing yet)_
+
+## [0.13.0] - 2026-12-11
+
 ### Changed
 
 - **pr-agent is pinned to 0.51.0.** Upstream renamed `pr_agent.tools` to `pr_agent.commands` and the
@@ -1271,7 +1275,8 @@ Initial release: a deployable, machine-local PR-Agent review setup for one OpenA
   initial commits plus the `v0.1.0` tag are **GPG-signed** (the signed history replaces earlier unsigned
   commits).
 
-[Unreleased]: https://github.com/413x5/preflight/compare/v0.12.3...HEAD
+[Unreleased]: https://github.com/413x5/preflight/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/413x5/preflight/releases/tag/v0.13.0
 [0.12.3]: https://github.com/413x5/preflight/releases/tag/v0.12.3
 [0.12.2]: https://github.com/413x5/preflight/releases/tag/v0.12.2
 [0.12.1]: https://github.com/413x5/preflight/releases/tag/v0.12.1

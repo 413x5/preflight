@@ -297,6 +297,13 @@ review. `new=0` is the stopping signal: judge each finding rather than re-fixing
 not the same as unresolved. Full detail in
 [`docs/architecture.md`](docs/architecture.md#why-the-loop-converges-new-findings-not-a-clean-review).
 
+pr-agent also runs deterministic risk checks locally over the diff (no model call): sensitive paths and
+risky change shapes, including removed function lines such as moved functions and signature changes. They
+are on by default and reported as `risk_checks` in `review.json` and a risk row in `review.md`;
+`preflight-gate` and the summary line do not read them, so they are informational. Disable them with
+`[pr_reviewer] enable_risk_checks = false` in `settings.toml`; the mechanism is in
+[`docs/architecture.md`](docs/architecture.md#deterministic-risk-checks).
+
 ## Teach your coding agents
 
 Ask your agent to merge `AGENTS-review-snippet.md` into the repo's `AGENTS.md` so every agent follows the loop: review → fix all

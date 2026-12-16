@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_(nothing yet)_
+### Fixed
+
+- **Run logs normalise again on loguru 0.8 timestamps.** pr-agent 0.51 pins loguru 0.8.0, whose default
+  console format appends a timezone offset (`2026-12-16 12:37:59.489 +02:00`), so `normalise_run_log`'s
+  record regex matched nothing and failed open - the archived `run.log` kept ANSI colouring and the full
+  rendered review. The regex now accepts an optional `+HH:MM`/`-HH:MM` offset, keeping both loguru 0.7
+  and 0.8 streams normalised and unrecognised streams kept whole. `REQ-HOOK-41` exercises both timestamp
+  shapes.
+
+### Changed
+
+- **Deterministic risk checks are documented.** pr-agent 0.51's `pr_agent/algo/deterministic_risk.py`
+  flags sensitive paths and risky change shapes (including removed-function lines, so moved functions and
+  signature changes land in `risky_shapes`). The checks stay enabled at upstream's default and are
+  documented as informational - `preflight-gate` and the summary line do not read `risk_checks` - with
+  `[pr_reviewer] enable_risk_checks = false` as the opt-out, in `config/settings.toml.example`,
+  `README.md` and [`docs/architecture.md`](docs/architecture.md).
 
 ## [0.13.0] - 2026-12-11
 

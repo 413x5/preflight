@@ -422,9 +422,10 @@ normalise_run_log() {
     return 0
   fi
   # -E with a bracket expression rather than the GNU/BSD `\e` spelling, and ESC carried in a variable so
-  # the pattern needs no literal escape byte. The record shape is loguru's: date, time, level, module.
+  # the pattern needs no literal escape byte. The record shape is loguru's: date, time, optional numeric
+  # timezone offset, level, module.
   sed "s/${esc}\[[0-9;?]*[A-Za-z]//g" "$body" 2>/dev/null \
-    | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]+ \| [A-Z]+ *\| ' \
+    | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]+( [+-][0-9]{2}:[0-9]{2})? \| [A-Z]+ *\| ' \
     > "$records" 2>/dev/null || true
   rm -f "$body" 2>/dev/null || true
   # Nothing matched: the stream is not the shape this recognises, so the whole of it is the better record -

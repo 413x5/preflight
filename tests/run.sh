@@ -1891,8 +1891,13 @@ seq=$(cat "$FAKE_SEQ" 2>/dev/null || echo 0); seq=$((seq + 1)); [ -n "$FAKE_SEQ"
 # Two streams in one, exactly as pr-agent produces them: a colourised loguru RECORD, which is what the
 # archived log keeps, and a line of rendered review, which is also in review.md and must be dropped
 # rather than filed twice. The `stamp`/`INFO` shape is loguru's, and the non-ASCII text in the body proves
-# the filter removes escape sequences without mangling UTF-8.
-printf '\033[32m2026-10-24 17:00:00.000\033[0m | \033[1mINFO\033[0m | pr_agent.tools.pr_reviewer:run:304 - agent console output for run %s\n' "$seq"
+# the filter removes escape sequences without mangling UTF-8. The first run uses loguru 0.7's offset-less
+# stamp and the second 0.8's `+HH:MM` offset, so both record shapes are exercised.
+if [ $((seq % 2)) = 0 ]; then
+  printf '\033[32m2026-10-24 17:00:00.000 +02:00\033[0m | \033[1mINFO\033[0m | pr_agent.tools.pr_reviewer:run:304 - agent console output for run %s\n' "$seq"
+else
+  printf '\033[32m2026-10-24 17:00:00.000\033[0m | \033[1mINFO\033[0m | pr_agent.tools.pr_reviewer:run:304 - agent console output for run %s\n' "$seq"
+fi
 printf '## Preflight review body \360\237\224\215 for run %s\n' "$seq"
 exit 0
 FAKE
@@ -2004,6 +2009,32 @@ PY
   if [ -n "$first" ] && [ -f "$work/history-first.json" ]; then
     cmp -s "$work/history-first.json" "$d/.preflight/runs/$first/review.json" || problems="$problems
         | the second run overwrote the FIRST run's archived review.json"
+  fi
+  # The second run's stub prints loguru 0.8's offset timestamp (`+02:00`); the first prints the
+  # offset-less 0.7 shape. Both must normalise to the record with the review body and ANSI dropped - a
+  # regex that accepts only one shape fails open and leaves the raw stream in that run's archived log.
+  if [ -n "$first" ]; then
+    second=""
+    for entry in "$d"/.preflight/runs/*; do
+      [ -d "$entry" ] || continue
+      [ "${entry##*/}" = "$first" ] && continue
+      second="$entry"
+    done
+    [ -n "$second" ] || problems="$problems
+        | could not identify the second run's directory"
+    if [ -n "$second" ] && [ -f "$second/run.log" ]; then
+      grep -q 'agent console output for run 2$' "$second/run.log" || problems="$problems
+        | the second run's archived run.log does not hold this run's console output"
+      grep -q '2026-10-24 17:00:00.000 +02:00' "$second/run.log" || problems="$problems
+        | the second run's archived run.log lost the offset timestamp record"
+      if grep -q "$esc" "$second/run.log" 2>/dev/null; then problems="$problems
+        | the second run's archived run.log still holds ANSI escape sequences"; fi
+      if grep -q 'Preflight review body' "$second/run.log" 2>/dev/null; then problems="$problems
+        | the second run's archived run.log still holds the rendered review"; fi
+    else
+      problems="$problems
+        | the second run archived no run.log"
+    fi
   fi
 
   # Every command is archived, not just `review` - and ONLY its own artifacts. `describe` writes no

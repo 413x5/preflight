@@ -130,6 +130,12 @@ num_max_findings = 10
 # enable_large_pr_chunking = false  # the bundle reports partial coverage instead of chunking
 # max_number_of_calls = 3  # does nothing unless chunking is on
 # structural_reach_input_file = ""  # JSON reach facts from a build-graph tool; adds a deterministic change-risk row
+# Deterministic risk checks run locally over the diff (no model call) and are on by default: they add
+# `risk_checks` to review.json and a risk row to review.md for sensitive paths (CI, dependency manifests,
+# Dockerfiles, IaC, migrations) and risky change shapes (destructive SQL, credential assignments, cache
+# mutations, removed config defaults, and removed function lines - which also flags moved functions and
+# signature changes). Informational only: preflight-gate and the summary line do not read it. Set false
+# to disable.
 # enable_risk_checks = true
 # sensitive_paths = [".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", "Jenkinsfile*", ".circleci/**", "azure-pipelines*.yml", ".travis.yml", "bitbucket-pipelines.yml", "*CODEOWNERS", ".pr_agent.toml", "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "requirements*.txt", "Pipfile", "Pipfile.lock", "pyproject.toml", "poetry.lock", "uv.lock", "Cargo.toml", "Cargo.lock", "go.mod", "go.sum", "pom.xml", "build.gradle*", "Gemfile", "Gemfile.lock", "composer.json", "composer.lock", "*Dockerfile*", "docker-compose*.yml", "docker-compose*.yaml", "*.dockerfile", "*.tf", "*.tfvars", "*.hcl", "*migrations*/**", "*migration*", "db/migrate/**", "alembic/**"]
 # extra_risky_shapes = []

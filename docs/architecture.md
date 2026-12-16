@@ -437,7 +437,9 @@ pr-agent, because phase 1 of the review wait polls for `review.json` and a stale
 return immediately with the **previous** run's counts. That removal is load-bearing, so the run it removes
 is preserved beside the fixed paths instead - each run is archived under `runs/<UTC start>-<pid>/`, with a
 `run.json` (start, finish, duration, `stopped`, artifacts, gate verdict), a `run.log` holding pr-agent's
-log records, and copies of that run's artifacts. Every command is archived, not only `review`.
+log records (normalised from both loguru 0.7's offset-less timestamp and 0.8's `+HH:MM` offset, with
+ANSI escapes stripped and the rendered review dropped), and copies of that run's artifacts. Every command
+is archived, not only `review`.
 
 The fixed paths keep meaning "the latest run", and that is the point rather than a convenience: the commit
 hook reads `.preflight/review.meta.json` and `preflight-gate` reads `.preflight/review.json`, both by name,
@@ -506,6 +508,24 @@ There is deliberately **no sampling pin**, and it is inert anyway: `config.tempe
 0.2) and `config.seed` (default -1, i.e. unset) are left alone, and the endpoint measured here ignored
 `seed` even when set. Reviews therefore sample freely - the stated limit of `new=N/M`. The probes that
 established this are in `CHANGELOG.md`.
+
+## Deterministic risk checks
+
+pr-agent 0.51 runs deterministic risk checks locally over the diff (`pr_agent/algo/deterministic_risk.py`)
+with no model call. They flag sensitive paths (CI workflows, dependency manifests and lockfiles,
+Dockerfiles, Infrastructure-as-Code, migrations, CODEOWNERS) and risky change shapes from line-based
+regexes over added and removed lines: destructive SQL, credential and password assignments, cache
+mutations, removed configuration defaults, and removed function lines. The removed-function rules match
+any removed `def`/`function`/`func`/`fn` line, so moved functions and signature changes are reported as
+`risky_shapes` alongside genuine removals.
+
+The checks are **on by default** (upstream `enable_risk_checks = true`); `config/settings.toml.example`
+lists the key commented at upstream's value, so the bundle does not freeze it. Their findings render as a
+risk row in `review.md` and as the `risk_checks` object in `review.json`. Neither `preflight-gate` nor
+`preflight-code`'s summary line reads `risk_checks`, so the checks are **informational**: they do not
+affect the verdict and do not converge the loop. Disable them with `[pr_reviewer] enable_risk_checks = false`
+in `settings.toml` (or `.preflight.toml`); `sensitive_paths` and `extra_risky_shapes` adjust what is
+flagged.
 
 ## The gate
 
